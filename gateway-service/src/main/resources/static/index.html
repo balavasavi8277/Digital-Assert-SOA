@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Asset Management</title>
+<style>
+  :root {
+    --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#5d6785; --line:#dfe3ee;
+    --brand:#2f5bea; --brand-text:#ffffff; --ok:#1b7f4b; --ok-bg:#e1f4ea;
+    --warn:#9a5b00; --warn-bg:#fff1d6; --bad:#b3261e; --bad-bg:#fde7e5; --grey-bg:#e8ebf3;
+    --bar:#2f5bea; --bar-bg:#e8ecfb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#10131c; --card:#181c28; --text:#e8ebf5; --muted:#9aa4c2; --line:#2a3043;
+      --brand:#6f8cff; --brand-text:#0c1020; --ok:#6fd49b; --ok-bg:#16301f; --warn:#f0b84f; --warn-bg:#35280d;
+      --bad:#ff8f87; --bad-bg:#3a1714; --grey-bg:#262b3c; --bar:#6f8cff; --bar-bg:#222842;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { background:var(--card); border-bottom:1px solid var(--line); }
+  .bar { max-width:1100px; margin:0 auto; padding:14px 16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .bar h1 { font-size:18px; margin:0; flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .grid { display:grid; gap:12px; }
+  .stats { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat .label { color:var(--muted); font-size:13px; }
+  .stat .value { font-size:22px; font-weight:650; margin-top:2px; overflow-wrap:anywhere; }
+  .cols { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  input, select, textarea { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline:2px solid var(--brand); outline-offset:1px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); padding:8px 14px; border-radius:8px; cursor:pointer; }
+  button.primary { background:var(--brand); color:var(--brand-text); border-color:var(--brand); font-weight:600; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .row > * { flex:1 1 150px; }
+  .row > button { flex:0 0 auto; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; }
+  .tabs button[aria-selected="true"] { background:var(--brand); color:var(--brand-text); border-color:var(--brand); }
+  .msg { padding:9px 12px; border-radius:8px; margin:0 0 12px; font-size:14px; }
+  .msg.error { background:var(--bad-bg); color:var(--bad); }
+  .msg.info { background:var(--ok-bg); color:var(--ok); }
+  .msg:empty { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; white-space:nowrap; }
+  td.num, th.num { text-align:right; }
+  .scroll { overflow-x:auto; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:600; background:var(--grey-bg); }
+  .badge.ok { background:var(--ok-bg); color:var(--ok); }
+  .badge.warn { background:var(--warn-bg); color:var(--warn); }
+  .badge.bad { background:var(--bad-bg); color:var(--bad); }
+  .muted { color:var(--muted); }
+  .hbar { display:grid; grid-template-columns:110px 1fr 44px; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .hbar .track { background:var(--bar-bg); border-radius:6px; height:12px; overflow:hidden; }
+  .hbar .fill { background:var(--bar); height:100%; }
+  .hbar .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); width:min(560px,94vw); padding:20px; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .hidden { display:none !important; }
+  .chip { font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Digital Asset Management</h1>
+    <span id="whoami" class="chip hidden"></span>
+    <button id="logout" class="hidden" type="button">Log out</button>
+  </div>
+</header>
+
+<main>
+  <!-- Authentication -->
+  <section id="auth" class="card" style="max-width:420px;margin:24px auto;">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-login" aria-selected="true">Log in</button>
+      <button type="button" role="tab" id="tab-register" aria-selected="false">Register</button>
+    </div>
+    <p id="auth-msg" class="msg" role="alert"></p>
+    <form id="auth-form">
+      <div style="margin-bottom:12px"><label for="auth-username">Username</label>
+        <input id="auth-username" autocomplete="username" required minlength="3" maxlength="80"></div>
+      <div style="margin-bottom:14px"><label for="auth-password">Password</label>
+        <input id="auth-password" type="password" autocomplete="current-password" required minlength="8" maxlength="100"></div>
+      <button id="auth-submit" class="primary" type="submit" style="width:100%">Log in</button>
+    </form>
+    <p class="muted" style="font-size:13px;margin:12px 0 0">New accounts get the USER role (read-only). Administrators can add, edit and delete assets.</p>
+  </section>
+
+  <!-- Application -->
+  <div id="app" class="hidden">
+    <p id="app-msg" class="msg" role="alert"></p>
+
+    <section class="card">
+      <h2>Dashboard</h2>
+      <div id="stats" class="grid stats"></div>
+      <div class="grid cols" style="margin-top:16px">
+        <div><strong style="font-size:13px">By status</strong><div id="chart-status"></div></div>
+        <div><strong style="font-size:13px">By type</strong><div id="chart-type"></div></div>
+        <div><strong style="font-size:13px">Value by owner</strong><div id="chart-owner"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Search assets</h2>
+      <form id="search-form" class="row">
+        <div><label for="f-keyword">Keyword</label><input id="f-keyword" placeholder="name or description"></div>
+        <div><label for="f-type">Type</label><input id="f-type" placeholder="e.g. DESIGN"></div>
+        <div><label for="f-status">Status</label><input id="f-status" placeholder="e.g. ACTIVE"></div>
+        <div><label for="f-owner">Owner</label><input id="f-owner"></div>
+        <div><label for="f-min">Min price</label><input id="f-min" type="number" min="0" step="any"></div>
+        <div><label for="f-max">Max price</label><input id="f-max" type="number" min="0" step="any"></div>
+        <div><label for="f-sort">Sort by</label>
+          <select id="f-sort"><option value="id">ID</option><option value="name">Name</option><option value="price">Price</option>
+            <option value="assetType">Type</option><option value="status">Status</option><option value="owner">Owner</option></select></div>
+        <div><label for="f-dir">Order</label>
+          <select id="f-dir"><option value="asc">Ascending</option><option value="desc">Descending</option></select></div>
+        <button class="primary" type="submit">Search</button>
+        <button id="search-reset" type="button">Reset</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-bottom:10px;align-items:center">
+        <h2 style="margin:0;flex:1">Assets <span id="count" class="muted" style="font-weight:400"></span></h2>
+        <button id="add-asset" class="primary hidden" type="button">+ Add asset</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Owner</th><th>License</th><th class="num">Price</th><th>Status</th><th id="actions-head" class="hidden"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted hidden">No assets match your filters.</p>
+    </section>
+
+    <section class="card">
+      <h2>Owner check <span class="muted" style="font-weight:400;font-size:13px">(Asset Service asks User Service through Eureka)</span></h2>
+      <form id="owner-form" class="row">
+        <div><label for="o-name">Owner username</label><input id="o-name" required></div>
+        <button class="primary" type="submit">Check owner</button>
+      </form>
+      <div id="owner-result" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="asset-dialog">
+  <form id="asset-form" method="dialog">
+    <h2 id="dialog-title" style="margin-top:0">Add asset</h2>
+    <p id="dialog-msg" class="msg" role="alert"></p>
+    <div class="grid" style="gap:10px">
+      <div><label for="a-name">Name *</label><input id="a-name" required maxlength="120"></div>
+      <div><label for="a-description">Description</label><textarea id="a-description" rows="2" maxlength="1000"></textarea></div>
+      <div class="row">
+        <div><label for="a-type">Asset type *</label><input id="a-type" required maxlength="60" placeholder="DESIGN"></div>
+        <div><label for="a-owner">Owner *</label><input id="a-owner" required maxlength="100"></div>
+      </div>
+      <div class="row">
+        <div><label for="a-license">License type</label><input id="a-license" maxlength="60" placeholder="INTERNAL"></div>
+        <div><label for="a-price">Price *</label><input id="a-price" type="number" min="0" step="any" required></div>
+        <div><label for="a-status">Status *</label><input id="a-status" required maxlength="30" placeholder="ACTIVE"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      <button id="dialog-cancel" type="button">Cancel</button>
+      <button id="dialog-save" class="primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var token = null, session = null, authMode = 'login', editingId = null;
+
+  function store(key, value) { try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch (e) { /* storage unavailable */ } }
+  function load(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+
+  function decodeJwt(t) {
+    try {
+      var payload = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (payload.length % 4) payload += '=';
+      return JSON.parse(atob(payload));
+    } catch (e) { return null; }
+  }
+  function setMsg(id, text, kind) { var el = $(id); el.textContent = text || ''; el.className = 'msg' + (text ? ' ' + (kind || 'error') : ''); }
+  function fmt(n) { return Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = { 'Accept': 'application/json' };
+    if (options.body) headers['Content-Type'] = 'application/json';
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    return fetch(path, { method: options.method || 'GET', headers: headers, body: options.body }).then(function (res) {
+      return res.text().then(function (text) {
+        var body = null;
+        if (text) { try { body = JSON.parse(text); } catch (e) { body = text; } }
+        if (res.status === 401 && token) { logout('Your session expired. Please log in again.'); throw new Error('Session expired'); }
+        if (!res.ok) {
+          var message = body && body.message ? body.message : (res.status === 403 ? 'You do not have permission for this action.' : 'Request failed (' + res.status + ')');
+          throw new Error(message);
+        }
+        return body;
+      });
+    });
+  }
+
+  /* ---------- authentication ---------- */
+  function setAuthMode(mode) {
+    authMode = mode;
+    $('tab-login').setAttribute('aria-selected', String(mode === 'login'));
+    $('tab-register').setAttribute('aria-selected', String(mode === 'register'));
+    $('auth-submit').textContent = mode === 'login' ? 'Log in' : 'Create account';
+    $('auth-password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    setMsg('auth-msg', '');
+  }
+  $('tab-login').addEventListener('click', function () { setAuthMode('login'); });
+  $('tab-register').addEventListener('click', function () { setAuthMode('register'); });
+
+  $('auth-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var username = $('auth-username').value.trim(), password = $('auth-password').value;
+    var button = $('auth-submit'); button.disabled = true; setMsg('auth-msg', '');
+    var creds = JSON.stringify({ username: username, password: password });
+    var done = function () { button.disabled = false; };
+    if (authMode === 'register') {
+      api('/api/auth/register', { method: 'POST', body: creds }).then(function () {
+        setAuthMode('login'); setMsg('auth-msg', 'Account created. You can log in now.', 'info');
+      }).catch(function (e) { setMsg('auth-msg', e.message); }).then(done);
+    } else {
+      api('/api/auth/login', { method: 'POST', body: creds }).then(function (data) {
+        if (!data || !data.token) throw new Error('Login failed');
+        startSession(data.token);
+      }).catch(function (e) { setMsg('auth-msg', e.message); }).then(done);
+    }
+  });
+
+  function startSession(t) {
+    var claims = decodeJwt(t);
+    if (!claims) { setMsg('auth-msg', 'Received an invalid token.'); return; }
+    token = t; store('dam.token', t);
+    session = { user: claims.sub, role: claims.role || 'USER' };
+    $('auth').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('whoami').textContent = session.user + ' · ' + session.role; $('whoami').classList.remove('hidden');
+    $('logout').classList.remove('hidden');
+    var admin = session.role === 'ADMIN';
+    $('add-asset').classList.toggle('hidden', !admin);
+    $('actions-head').classList.toggle('hidden', !admin);
+    refreshAll();
+  }
+  function logout(message) {
+    token = null; session = null; store('dam.token', null);
+    $('app').classList.add('hidden'); $('auth').classList.remove('hidden');
+    $('whoami').classList.add('hidden'); $('logout').classList.add('hidden');
+    $('auth-password').value = ''; setAuthMode('login');
+    if (message) setMsg('auth-msg', message);
+  }
+  $('logout').addEventListener('click', function () { logout(''); });
+
+  /* ---------- dashboard ---------- */
+  function statCard(label, value) {
+    var d = document.createElement('div'); d.className = 'stat';
+    var l = document.createElement('div'); l.className = 'label'; l.textContent = label;
+    var v = document.createElement('div'); v.className = 'value'; v.textContent = value;
+    d.appendChild(l); d.appendChild(v); return d;
+  }
+  function drawBars(containerId, data, money) {
+    var box = $(containerId); box.textContent = '';
+    var entries = Object.keys(data || {}).map(function (k) { return [k, data[k]]; });
+    if (!entries.length) { var p = document.createElement('p'); p.className = 'muted'; p.textContent = 'No data'; box.appendChild(p); return; }
+    var max = Math.max.apply(null, entries.map(function (e) { return e[1]; })) || 1;
+    entries.forEach(function (e) {
+      var row = document.createElement('div'); row.className = 'hbar';
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = e[0]; name.title = e[0];
+      var track = document.createElement('span'); track.className = 'track';
+      var fill = document.createElement('span'); fill.className = 'fill'; fill.style.display = 'block';
+      fill.style.width = Math.max(4, Math.round(e[1] / max * 100)) + '%'; track.appendChild(fill);
+      var val = document.createElement('span'); val.textContent = money ? fmt(e[1]) : String(e[1]); val.style.textAlign = 'right';
+      row.appendChild(name); row.appendChild(track); row.appendChild(val); box.appendChild(row);
+    });
+  }
+  function loadStats() {
+    return api('/api/assets/stats').then(function (s) {
+      var grid = $('stats'); grid.textContent = '';
+      grid.appendChild(statCard('Total assets', String(s.totalAssets)));
+      grid.appendChild(statCard('Total value', fmt(s.totalValue)));
+      grid.appendChild(statCard('Average price', fmt(s.averagePrice)));
+      grid.appendChild(statCard('Most valuable', s.mostValuableAsset ? s.mostValuableAsset.name : '—'));
+      drawBars('chart-status', s.countByStatus, false);
+      drawBars('chart-type', s.countByType, false);
+      drawBars('chart-owner', s.valueByOwner, true);
+    });
+  }
+
+  /* ---------- assets table ---------- */
+  function statusClass(s) { s = (s || '').toUpperCase(); return s === 'ACTIVE' ? 'ok' : (s === 'ARCHIVED' || s === 'INACTIVE' ? 'warn' : ''); }
+  function cell(text, cls) { var td = document.createElement('td'); td.textContent = text == null ? '' : text; if (cls) td.className = cls; return td; }
+  function renderRows(assets) {
+    var tbody = $('rows'); tbody.textContent = '';
+    var admin = session && session.role === 'ADMIN';
+    assets.forEach(function (a) {
+      var tr = document.createElement('tr');
+      tr.appendChild(cell(a.id)); 
+      var nameTd = cell(a.name); if (a.description) { var small = document.createElement('div'); small.className = 'muted'; small.style.fontSize = '12px'; small.textContent = a.description; nameTd.appendChild(small); }
+      tr.appendChild(nameTd); tr.appendChild(cell(a.assetType)); tr.appendChild(cell(a.owner)); tr.appendChild(cell(a.licenseType));
+      tr.appendChild(cell(fmt(a.price), 'num'));
+      var st = document.createElement('td'); var b = document.createElement('span'); b.className = 'badge ' + statusClass(a.status); b.textContent = a.status; st.appendChild(b); tr.appendChild(st);
+      if (admin) {
+        var act = document.createElement('td'); act.style.whiteSpace = 'nowrap';
+        var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit'; edit.addEventListener('click', function () { openDialog(a); });
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'danger'; del.textContent = 'Delete'; del.style.marginLeft = '6px';
+        del.addEventListener('click', function () { removeAsset(a); });
+        act.appendChild(edit); act.appendChild(del); tr.appendChild(act);
+      }
+      tbody.appendChild(tr);
+    });
+    $('count').textContent = '(' + assets.length + ')';
+    $('empty').classList.toggle('hidden', assets.length > 0);
+  }
+  function searchQuery() {
+    var p = new URLSearchParams();
+    [['keyword', 'f-keyword'], ['assetType', 'f-type'], ['status', 'f-status'], ['owner', 'f-owner'], ['minPrice', 'f-min'], ['maxPrice', 'f-max'], ['sortBy', 'f-sort'], ['direction', 'f-dir']]
+      .forEach(function (pair) { var v = $(pair[1]).value.trim(); if (v) p.set(pair[0], v); });
+    return p.toString();
+  }
+  function loadAssets() {
+    return api('/api/assets/search?' + searchQuery()).then(renderRows);
+  }
+  function refreshAll() {
+    setMsg('app-msg', '');
+    Promise.all([loadStats(), loadAssets()]).catch(function (e) { if (e.message !== 'Session expired') setMsg('app-msg', e.message); });
+  }
+  $('search-form').addEventListener('submit', function (ev) { ev.preventDefault(); setMsg('app-msg', ''); loadAssets().catch(function (e) { setMsg('app-msg', e.message); }); });
+  $('search-reset').addEventListener('click', function () { $('search-form').reset(); refreshAll(); });
+
+  /* ---------- admin create / edit / delete ---------- */
+  var dialog = $('asset-dialog');
+  function openDialog(asset) {
+    editingId = asset ? asset.id : null;
+    $('dialog-title').textContent = asset ? 'Edit asset #' + asset.id : 'Add asset';
+    $('a-name').value = asset ? asset.name : ''; $('a-description').value = asset && asset.description ? asset.description : '';
+    $('a-type').value = asset ? asset.assetType : ''; $('a-owner').value = asset ? asset.owner : (session ? session.user : '');
+    $('a-license').value = asset && asset.licenseType ? asset.licenseType : ''; $('a-price').value = asset ? asset.price : '';
+    $('a-status').value = asset ? asset.status : 'ACTIVE'; setMsg('dialog-msg', '');
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+  }
+  function closeDialog() { if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open'); }
+  $('add-asset').addEventListener('click', function () { openDialog(null); });
+  $('dialog-cancel').addEventListener('click', closeDialog);
+  $('asset-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var payload = {
+      name: $('a-name').value.trim(), description: $('a-description').value.trim(), assetType: $('a-type').value.trim(),
+      owner: $('a-owner').value.trim(), licenseType: $('a-license').value.trim(), price: parseFloat($('a-price').value), status: $('a-status').value.trim()
+    };
+    var save = $('dialog-save'); save.disabled = true;
+    var path = editingId ? '/api/assets/' + editingId : '/api/assets';
+    api(path, { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(payload) }).then(function () {
+      closeDialog(); refreshAll();
+    }).catch(function (e) { setMsg('dialog-msg', e.message); }).then(function () { save.disabled = false; });
+  });
+  function removeAsset(a) {
+    if (!window.confirm('Delete asset "' + a.name + '"?')) return;
+    api('/api/assets/' + a.id, { method: 'DELETE' }).then(refreshAll).catch(function (e) { setMsg('app-msg', e.message); });
+  }
+
+  /* ---------- owner check (Asset Service -> User Service) ---------- */
+  $('owner-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var name = $('o-name').value.trim(), out = $('owner-result'); out.textContent = '';
+    api('/api/assets/owner/' + encodeURIComponent(name)).then(function (r) {
+      var labels = { VERIFIED: ['ok', 'Registered user'], NOT_FOUND: ['warn', 'Not a registered user'], UNAVAILABLE: ['bad', 'User Service unavailable'] };
+      var info = labels[r.ownerStatus] || ['', r.ownerStatus];
+      var badge = document.createElement('span'); badge.className = 'badge ' + info[0]; badge.textContent = info[1];
+      var text = document.createElement('span'); text.textContent = ' ' + r.owner + ' owns ' + r.assetCount + ' asset(s) worth ' + fmt(r.totalValue);
+      out.appendChild(badge); out.appendChild(text);
+    }).catch(function (e) { setMsg('app-msg', e.message); });
+  });
+
+  /* ---------- restore session on reload ---------- */
+  var saved = load('dam.token');
+  if (saved) { var c = decodeJwt(saved); if (c && c.exp && c.exp * 1000 > Date.now()) startSession(saved); else store('dam.token', null); }
+})();
+</script>
+</body>
+</html>

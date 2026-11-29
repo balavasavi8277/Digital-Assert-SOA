@@ -1,0 +1,77 @@
+# Runs the complete system: PostgreSQL + Eureka + User + Asset + Gateway (with the demo UI).
+#   cp .env.example .env     (edit the values)
+#   docker compose up --build -d
+# Open http://localhost:8000
+name: digital-asset-management
+
+x-service-env: &service-env
+  DB_URL: jdbc:postgresql://postgres:5432/digital_asset_db
+  DB_USERNAME: ${DB_USERNAME:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+  EUREKA_URL: http://eureka-server:8761/eureka/
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: digital_asset_db
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d digital_asset_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  eureka-server:
+    build: ./eureka-server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8761:8761"   # dashboard only on the host's loopback
+
+  user-service:
+    build: ./user-service
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  asset-service:
+    build: ./asset-service
+    restart: unless-stopped
+    environment:
+      <<: *service-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  gateway-service:
+    build: ./gateway-service
+    restart: unless-stopped
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+    ports:
+      - "${GATEWAY_PORT:-8000}:8000"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      asset-service:
+        condition: service_healthy
+
+volumes:
+  pgdata:

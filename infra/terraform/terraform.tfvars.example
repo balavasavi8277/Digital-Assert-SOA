@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+aws_region = "ap-south-1"
+repo_url   = "https://github.com/YOUR-USER/YOUR-REPO.git"
+
+# Folder that contains docker-compose.yml inside the repository ("" if it is the repo root)
+project_subdir = ""
+
+db_password    = "ChangeThisDbPass123"
+jwt_secret     = "ChangeThisToALongRandomSecret1234567890"
+admin_username = "admin"
+admin_password = "ChangeThisAdmin@123"
+
+# Optional SSH access (use your own public IP, e.g. "203.0.113.10/32")
+# ssh_allowed_cidrs = ["203.0.113.10/32"]
+# key_name          = "my-key-pair"

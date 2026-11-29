@@ -1,0 +1,151 @@
+@base = http://localhost:8000
+@userToken = PASTE_USER_JWT_HERE
+@adminToken = PASTE_ADMIN_JWT_HERE
+@assetId = 1
+@userId = 1
+
+### 1. Register USER (run once; duplicate username returns 409)
+POST {{base}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "student1",
+  "password": "Student@123"
+}
+
+### 2. Login USER - copy token from response
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "student1",
+  "password": "Student@123"
+}
+
+### 3. USER: Get all users
+GET {{base}}/api/users
+Authorization: Bearer {{userToken}}
+
+### 4. USER: Get all assets
+GET {{base}}/api/assets
+Authorization: Bearer {{userToken}}
+
+### 5. USER: Attempt to create asset (expected 403 Forbidden)
+POST {{base}}/api/assets
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "name": "Forbidden Asset",
+  "description": "USER role should not create",
+  "assetType": "DOCUMENT",
+  "owner": "student1",
+  "licenseType": "INTERNAL",
+  "price": 100.0,
+  "status": "ACTIVE"
+}
+
+### 6. ADMIN: Create asset
+POST {{base}}/api/assets
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Laptop Design",
+  "description": "Product design source files",
+  "assetType": "DESIGN",
+  "owner": "student1",
+  "licenseType": "INTERNAL",
+  "price": 2500.0,
+  "status": "ACTIVE"
+}
+
+### 7. ADMIN: Get asset by ID
+GET {{base}}/api/assets/{{assetId}}
+Authorization: Bearer {{adminToken}}
+
+### 8. ADMIN: Get all assets
+GET {{base}}/api/assets
+Authorization: Bearer {{adminToken}}
+
+### 9. ADMIN: Update asset
+PUT {{base}}/api/assets/{{assetId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Updated Laptop Design",
+  "description": "Updated product design source files",
+  "assetType": "DESIGN",
+  "owner": "student1",
+  "licenseType": "INTERNAL",
+  "price": 3000.0,
+  "status": "ACTIVE"
+}
+
+### 10. ADMIN: Delete asset
+DELETE {{base}}/api/assets/{{assetId}}
+Authorization: Bearer {{adminToken}}
+
+### 11. ADMIN: Create user
+POST {{base}}/api/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "student2",
+  "password": "Student@123"
+}
+
+### 12. ADMIN: Get user by ID
+GET {{base}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### 13. ADMIN: Update user
+PUT {{base}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "student2_updated",
+  "password": "Student@123"
+}
+
+### 14. ADMIN: Delete user
+DELETE {{base}}/api/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+### 15. Invalid token (expected 401)
+GET {{base}}/api/assets
+Authorization: Bearer invalid-token
+
+### 16. Gateway health
+GET {{base}}/actuator/health
+
+###############################################################
+# FINAL REVIEW – new feature: search, statistics, owner check
+###############################################################
+
+### 17. USER/ADMIN: Search assets (keyword + price range + sort)
+GET {{base}}/api/assets/search?keyword=laptop&minPrice=1000&maxPrice=5000&sortBy=price&direction=desc
+Authorization: Bearer {{userToken}}
+
+### 18. Search by type and status
+GET {{base}}/api/assets/search?assetType=DESIGN&status=ACTIVE&owner=student1
+Authorization: Bearer {{userToken}}
+
+### 19. Invalid price range (expected 400)
+GET {{base}}/api/assets/search?minPrice=900&maxPrice=10
+Authorization: Bearer {{userToken}}
+
+### 20. Dashboard statistics
+GET {{base}}/api/assets/stats
+Authorization: Bearer {{userToken}}
+
+### 21. Owner portfolio – Asset Service calls User Service through Eureka (ownerStatus VERIFIED / NOT_FOUND / UNAVAILABLE)
+GET {{base}}/api/assets/owner/student1
+Authorization: Bearer {{userToken}}
+
+### 22. Direct user lookup used by Asset Service
+GET {{base}}/api/users/by-username/student1
+Authorization: Bearer {{userToken}}

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Runs once at first boot (cloud-init). Installs Docker, fetches the code and starts the stack.
+set -euxo pipefail
+exec > >(tee /var/log/user-data.log) 2>&1
+
+# Swap helps the Maven builds on a small instance
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+
+dnf install -y docker git
+systemctl enable --now docker
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+git clone --depth 1 --branch "${repo_branch}" "${repo_url}" /opt/app
+cd "/opt/app/${project_subdir}"
+
+cat > .env <<'ENVEOF'
+DB_USERNAME=postgres
+DB_PASSWORD=${db_password}
+JWT_SECRET=${jwt_secret}
+ADMIN_USERNAME=${admin_username}
+ADMIN_PASSWORD=${admin_password}
+GATEWAY_PORT=80
+ENVEOF
+chmod 600 .env
+
+# Build one image at a time to stay inside the instance memory
+export COMPOSE_PARALLEL_LIMIT=1
+docker compose up -d --build

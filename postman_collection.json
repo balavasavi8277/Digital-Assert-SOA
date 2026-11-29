@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "Digital Asset Management - Final Review",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Register user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"student1\", \"password\": \"Student@123\"}"
+        }
+      }
+    },
+    {
+      "name": "Login USER",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"student1\", \"password\": \"Student@123\"}"
+        }
+      }
+    },
+    {
+      "name": "Login ADMIN (bootstrap admin)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\": \"admin\", \"password\": \"Admin@12345\"}"
+        }
+      }
+    },
+    {
+      "name": "Users - list",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users"
+      }
+    },
+    {
+      "name": "Users - by username",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/by-username/student1"
+      }
+    },
+    {
+      "name": "Assets - list",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets"
+      }
+    },
+    {
+      "name": "Assets - create (ADMIN)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Laptop Design\", \"description\": \"Product design source files\", \"assetType\": \"DESIGN\", \"owner\": \"student1\", \"licenseType\": \"INTERNAL\", \"price\": 2500.0, \"status\": \"ACTIVE\"}"
+        }
+      }
+    },
+    {
+      "name": "Assets - get by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/1"
+      }
+    },
+    {
+      "name": "Assets - update (ADMIN)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/1",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Laptop Design\", \"description\": \"Product design source files\", \"assetType\": \"DESIGN\", \"owner\": \"student1\", \"licenseType\": \"INTERNAL\", \"price\": 3000.0, \"status\": \"ACTIVE\"}"
+        }
+      }
+    },
+    {
+      "name": "Assets - delete (ADMIN)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/1"
+      }
+    },
+    {
+      "name": "NEW Search assets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/search?keyword=laptop&minPrice=1000&maxPrice=5000&sortBy=price&direction=desc"
+      }
+    },
+    {
+      "name": "NEW Statistics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/stats"
+      }
+    },
+    {
+      "name": "NEW Owner portfolio (calls User Service)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{userToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/assets/owner/student1"
+      }
+    },
+    {
+      "name": "Gateway health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/actuator/health"
+      }
+    }
+  ]
+}
